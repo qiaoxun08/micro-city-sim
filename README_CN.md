@@ -1,87 +1,67 @@
 # Micro City Sim
+
+[![CI](https://github.com/qiaoxun08/micro-city-sim/actions/workflows/ci.yml/badge.svg)](https://github.com/qiaoxun08/micro-city-sim/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 > **一座会自己思考、等灯、避雨的小城。**
 >
-> 确定性、天气感知的交通与人群模拟 Playground：车辆、红绿灯、公交、行人和昼夜共同构成一个可玩的微型城市。
+> 确定性、天气感知的交通与人群模拟 Playground：车辆、红绿灯、公交、行人与昼夜共同运行。
+>
+> A tiny city that thinks. A deterministic, weather-aware traffic and crowd simulation playground where signals, vehicles, buses, people, and daylight share one living city.
 
-**一座会思考的微型城市。**
-
-Micro City Sim 是一个使用 TypeScript 和 Canvas 构建的确定性、天气感知交通与行人模拟 Playground。车辆会跟车、等红灯、在恶劣天气下减速，并在合成城市网格中循环运行；行人会过街，公交会进站，昼夜和天气会改变整座城市的氛围。
-
-![Micro City Sim 演示](assets/demo.gif)
+![Micro City Sim demo](assets/demo.gif)
 
 ## 为什么值得下载
 
-- 首屏直接证明产品价值，而不是堆砌营销文案。
-- 交互会暴露核心机制，方便理解和二次开发。
-- 仓库可运行、可测试、可响应式适配，也方便安全改造。
+- The city is a real stateful simulation, not a looping background.
+- Traffic signals, vehicle following, weather, buses, and pedestrians interact.
+- Seeds make the initial world reproducible.
+- Controls expose the parameters that change behavior.
+- Canvas rendering keeps the demo lightweight and easy to inspect.
 
-## 真实模拟了什么
-
-- **交通信号**：东西向、南北向相位与黄灯过渡。
-- **车辆跟车**：考虑前车距离、车道方向、红绿灯和制动距离。
-- **天气响应**：晴、雨、雪、雾、风暴会改变目标速度和能见度。
-- **公交**：更慢的车辆，带进站停留和乘客数量。
-- **行人**：在路口等待并按路权过街。
-- **确定性种子**：相同 seed 和参数得到相同初始世界。
-- **昼夜渲染**：时间改变环境色、窗户、道路和能见度。
-
-## 本地试玩
+## 快速开始
 
 ```bash
 npm install
 npm run dev
 ```
 
-打开 Vite 输出的本地地址，调整 seed、天气、时间、密度、模拟速度和 Agent 开关。右侧显示车辆、平均速度、停车数量、行人、公交、FPS 和信号相位。
+## 工作方式
 
-生产构建预览：
+1. A seed creates a deterministic synthetic city.
+2. Vehicles calculate target speed from gaps, signals, and weather.
+3. Buses dwell at stops and pedestrians wait for safe crossings.
+4. Weather changes speed, visibility, and surface treatment.
+5. Day/night changes light, windows, roads, and atmosphere.
 
-```bash
-npm run preview
+## 项目内容
+
+| Area | What you get |
+|---|---|
+| Simulation | Seeded vehicles, car following, traffic signals, buses, pedestrians |
+| Weather | Clear, rain, snow, fog, storm |
+| Rendering | Canvas city grid, buildings, roads, crosswalks, particles, daylight |
+| Controls | Seed, density, speed, time, weather, agent toggles |
+| Metrics | Vehicles, speed, stopped agents, people, buses, FPS, signal phase |
+| Quality | Tests, CI, Pages workflow, responsive playground |
+
+## 最小使用方式
+
+```ts
+const city = new CitySimulation({ seed: 24681357 });
+const snapshot = city.step(dt, controls);
 ```
 
-## 为什么有用
+## 隐私与边界
 
-它是一个小型但完整的技术参考：
+The city, buildings, agents, weather, and data are synthetic. The project makes no network requests.
 
-- 确定性模拟状态
-- 简洁的车辆跟车模型
-- 感知红绿灯的运动
-- Canvas 渲染循环
-- 响应式技术 Playground
-- 无需截图和私有数据的时间模拟测试
+## 文档
 
-模拟核心与渲染器分离，`CitySimulation` 可以复用到游戏、可视化、教学或生成艺术项目中。
-
-## 测试
-
-```bash
-npm test
-```
-
-测试覆盖确定性随机数、信号相位、天气速度、Agent 边界、实时指标和密度变化。
-
-## 隐私
-
-没有后端、账号、分析、网络请求或私有地图数据。城市完全由 seed 和本地控件生成。
-
-## 快捷键与快照
-
-- `Space`：暂停 / 继续
-- `R`：生成新 seed
-- `1`–`5`：切换晴、雨、雪、雾、风暴
-- `复制 Seed`：复制当前确定性种子
-- `导出快照`：下载包含参数、seed、Agent 和指标的 JSON
-
-静态城市几何与动态图层分开缓存，道路和建筑不会每帧重复绘制。
-
-## GitHub Pages
-
-Vite 使用 `base: './'`，可以部署到项目 Pages 地址：
-
-```text
-https://<user>.github.io/micro-city-sim/
-```
+- `README.md` — English introduction
+- `LICENSE` — MIT
+- `CONTRIBUTING.md` — 贡献边界
+- `SECURITY.md` — 安全反馈
+- `CHANGELOG.md` — 版本记录
 
 ## License
 

@@ -1,105 +1,67 @@
 # Micro City Sim
+
+[![CI](https://github.com/qiaoxun08/micro-city-sim/actions/workflows/ci.yml/badge.svg)](https://github.com/qiaoxun08/micro-city-sim/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 > **一座会自己思考、等灯、避雨的小城。**
 >
-> 确定性、天气感知的交通与人群模拟 Playground：车辆、红绿灯、公交、行人和昼夜共同构成一个可玩的微型城市。
+> 确定性、天气感知的交通与人群模拟 Playground：车辆、红绿灯、公交、行人与昼夜共同运行。
 >
-> A deterministic, weather-aware traffic and crowd playground where vehicles, signals, buses, people, and daylight share one living city.
-
-**A tiny city that thinks.**
-
-Micro City Sim is a deterministic, weather-aware traffic and pedestrian simulation playground built with TypeScript and Canvas. Cars follow one another, brake at traffic lights, slow down in bad weather, and wrap around a synthetic city grid. Pedestrians cross at intersections, buses dwell at stops, and the whole scene changes with daylight and weather.
+> A tiny city that thinks. A deterministic, weather-aware traffic and crowd simulation playground where signals, vehicles, buses, people, and daylight share one living city.
 
 ![Micro City Sim demo](assets/demo.gif)
 
 ## Why teams download it
 
-- The first viewport proves the idea instead of describing it.
-- The interaction exposes the mechanism instead of hiding it behind marketing copy.
-- The repository is usable, testable, responsive, and safe to adapt.
+- The city is a real stateful simulation, not a looping background.
+- Traffic signals, vehicle following, weather, buses, and pedestrians interact.
+- Seeds make the initial world reproducible.
+- Controls expose the parameters that change behavior.
+- Canvas rendering keeps the demo lightweight and easy to inspect.
 
-## What is actually simulated
-
-- **Traffic signals:** east–west and north–south phases with amber transitions.
-- **Vehicle following:** each vehicle considers leading-vehicle gaps, lane direction, traffic lights, and braking distance.
-- **Weather response:** clear, rain, snow, fog, and storm alter target speed and visibility.
-- **Buses:** slower agents with stop dwell and passenger counts.
-- **Pedestrians:** crosswalk agents that wait when traffic has the right of way.
-- **Deterministic seeds:** the same seed and controls create the same initial world.
-- **Day/night rendering:** time of day changes ambient color, windows, roads, and visibility.
-
-## Live playground
+## Quick start
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open the local URL printed by Vite. Change the seed, weather, time, density, simulation speed, and agent toggles. The metrics panel reports live vehicle counts, average speed, stopped vehicles, people, buses, FPS, and signal phase.
+## How it works
 
-Production preview:
+1. A seed creates a deterministic synthetic city.
+2. Vehicles calculate target speed from gaps, signals, and weather.
+3. Buses dwell at stops and pedestrians wait for safe crossings.
+4. Weather changes speed, visibility, and surface treatment.
+5. Day/night changes light, windows, roads, and atmosphere.
 
-```bash
-npm run preview
+## What is inside
+
+| Area | What you get |
+|---|---|
+| Simulation | Seeded vehicles, car following, traffic signals, buses, pedestrians |
+| Weather | Clear, rain, snow, fog, storm |
+| Rendering | Canvas city grid, buildings, roads, crosswalks, particles, daylight |
+| Controls | Seed, density, speed, time, weather, agent toggles |
+| Metrics | Vehicles, speed, stopped agents, people, buses, FPS, signal phase |
+| Quality | Tests, CI, Pages workflow, responsive playground |
+
+## Minimal usage
+
+```ts
+const city = new CitySimulation({ seed: 24681357 });
+const snapshot = city.step(dt, controls);
 ```
 
-## Why it is useful
+## Privacy and boundaries
 
-This project is a compact reference for:
+The city, buildings, agents, weather, and data are synthetic. The project makes no network requests.
 
-- deterministic simulation state;
-- simple car-following behavior;
-- signal-aware movement;
-- Canvas rendering loops;
-- responsive technical playgrounds;
-- testing time-based simulation without screenshots or private data.
+## Documentation
 
-The simulation core is independent from the renderer. The `CitySimulation` class can be reused in a game, visualization, teaching demo, or generative art project.
-
-## Project shape
-
-```text
-src/core/
-  rng.ts          deterministic seeded random
-  signals.ts      traffic signal phases
-  simulation.ts   vehicles, buses, pedestrians, metrics
-  weather.ts      weather speed and labels
-src/render/
-  canvas.ts       top-down city renderer
-src/main.ts       interactive playground
-tests/            deterministic simulation tests
-```
-
-## Tests
-
-```bash
-npm test
-```
-
-The tests cover deterministic RNG, signal phases, weather speed factors, bounded agents, live metrics, and traffic-density updates.
-
-## Privacy
-
-The project has no backend, accounts, analytics, network requests, or private map data. The city is entirely synthetic and generated from seeds and local controls.
-
-## Keyboard shortcuts
-
-- `Space` — pause or resume
-- `R` — generate a new seed
-- `1`–`5` — switch clear, rain, snow, fog, and storm
-- `Copy seed` — copy the current deterministic seed
-- `Export snapshot` — download controls, seed, agents, and metrics as JSON
-
-Static city geometry is cached separately from the animation layer, so roads and buildings are not repainted every frame.
-
-## GitHub Pages
-
-Vite uses `base: './'`, so the app works at a project Pages URL such as:
-
-```text
-https://<user>.github.io/micro-city-sim/
-```
-
-The included workflow deploys `dist/` through GitHub Actions.
+- `README_CN.md` — Chinese introduction
+- `LICENSE` — MIT
+- `CONTRIBUTING.md` — contribution boundaries
+- `SECURITY.md` — security reporting
+- `CHANGELOG.md` — release history
 
 ## License
 
