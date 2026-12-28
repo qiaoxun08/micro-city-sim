@@ -1,72 +1,32 @@
 # Micro City Sim
 
-[![CI](https://github.com/qiaoxun08/micro-city-sim/actions/workflows/ci.yml/badge.svg)](https://github.com/qiaoxun08/micro-city-sim/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+**同一个路口，从晴天切到暴雨，车流会怎么变？** 这座用 TypeScript 和 Canvas 搭起的小城里，汽车会跟车等灯，公交会靠站，行人会过街。
 
-> **一座会自己思考、等灯、避雨的小城。**
->
-> 确定性、天气感知的交通与人群模拟 Playground：车辆、红绿灯、公交、行人与昼夜共同运行。
->
-> A tiny city that thinks. A deterministic, weather-aware traffic and crowd simulation playground where signals, vehicles, buses, people, and daylight share one living city.
+[English](README.md) · [快速开始](#快速开始) · [![CI](https://github.com/qiaoxun08/micro-city-sim/actions/workflows/ci.yml/badge.svg)](https://github.com/qiaoxun08/micro-city-sim/actions/workflows/ci.yml) [![MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-![Micro City Sim demo](assets/demo.gif)
-
-## 为什么值得下载
-
-- The city is a real stateful simulation, not a looping background.
-- Traffic signals, vehicle following, weather, buses, and pedestrians interact.
-- Seeds make the initial world reproducible.
-- Controls expose the parameters that change behavior.
-- Canvas rendering keeps the demo lightweight and easy to inspect.
+![小城路网中的车流与天气变化](assets/demo.gif)
 
 ## 快速开始
 
+准备 Node.js 20+ 和 npm 10+，执行后打开 Vite 打印的地址。
+
 ```bash
-npm install
+git clone https://github.com/qiaoxun08/micro-city-sim.git
+cd micro-city-sim
+npm ci
 npm run dev
 ```
 
-## 工作方式
+## 让同一座城经历两种天气
 
-1. A seed creates a deterministic synthetic city.
-2. Vehicles calculate target speed from gaps, signals, and weather.
-3. Buses dwell at stops and pedestrians wait for safe crossings.
-4. Weather changes speed, visibility, and surface treatment.
-5. Day/night changes light, windows, roads, and atmosphere.
+1. 把天气强度调到 `1`，按 **1** 切到晴天，观察平均速度。
+2. 按 **5** 切到风暴。[天气模型](src/core/weather.ts)会把车辆速度上限降到晴天的 **55%**。实际车速还受跟车距离和信号灯影响。
+3. 按**空格**暂停，导出包含种子、控制参数和当前状态的 JSON 快照。按 **R** 可随机换一座城。
 
-## 项目内容
+相同种子和初始参数能复现开局。想精确比较两次运行，还要使用相同的时间步长和操作序列。模拟数据均为合成数据。
 
-| Area | What you get |
-|---|---|
-| Simulation | Seeded vehicles, car following, traffic signals, buses, pedestrians |
-| Weather | Clear, rain, snow, fog, storm |
-| Rendering | Canvas city grid, buildings, roads, crosswalks, particles, daylight |
-| Controls | Seed, density, speed, time, weather, agent toggles |
-| Metrics | Vehicles, speed, stopped agents, people, buses, FPS, signal phase |
-| Quality | Tests, CI, Pages workflow, responsive playground |
+[模拟循环](src/core/simulation.ts) · [信号灯时序](src/core/signals.ts) · [画布渲染](src/render/canvas.ts) · [测试](tests/core.test.ts)
 
-## 最小使用方式
+运行 `npm run check` 可完成类型检查、测试和生产构建。
 
-```ts
-const city = new CitySimulation({ seed: 24681357 });
-const snapshot = city.step(dt, controls);
-```
-
-## 隐私与边界
-
-The city, buildings, agents, weather, and data are synthetic. The project makes no network requests.
-
-## 文档
-
-- `README.md` — English introduction
-- `LICENSE` — MIT
-- `CONTRIBUTING.md` — 贡献边界
-- `SECURITY.md` — 安全反馈
-- `ARCHITECTURE.md` — 项目结构与边界
-- `CONTRIBUTING.md` — 贡献边界
-- `SECURITY.md` — 安全反馈
-- `CODE_OF_CONDUCT.md` — 社区准则
-- `CHANGELOG.md` — 版本记录
-
-## License
-
-MIT。
+[架构](ARCHITECTURE.md) · [贡献指南](CONTRIBUTING.md) · [安全反馈](SECURITY.md) · [更新记录](CHANGELOG.md) · [MIT](LICENSE)
