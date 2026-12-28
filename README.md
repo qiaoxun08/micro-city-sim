@@ -1,8 +1,8 @@
 # Micro City Sim
 
-**What happens to the morning commute when a storm hits?** Change the weather and watch cars brake, buses stop and pedestrians cross in a seeded TypeScript and Canvas simulation.
+A traffic simulation built with TypeScript and Canvas. Press `1` for clear skies or `5` for a storm. The street layout stays the same.
 
-[简体中文](README_CN.md) · [Quick start](#quick-start) · [![CI](https://github.com/qiaoxun08/micro-city-sim/actions/workflows/ci.yml/badge.svg)](https://github.com/qiaoxun08/micro-city-sim/actions/workflows/ci.yml) [![MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[Live demo](https://qiaoxun08.github.io/micro-city-sim/) · [简体中文](README_CN.md) · [Quick start](#quick-start) · [![CI](https://github.com/qiaoxun08/micro-city-sim/actions/workflows/ci.yml/badge.svg)](https://github.com/qiaoxun08/micro-city-sim/actions/workflows/ci.yml) [![MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 ![Traffic and weather changing on the city grid](assets/demo.gif)
 
@@ -17,7 +17,7 @@ npm ci
 npm run dev
 ```
 
-## Try the same city in two climates
+## Weather and speed limits
 
 1. Set weather intensity to `1`. Press **1** for clear skies and watch average speed.
 2. Press **5** for a storm. The [weather model](src/core/weather.ts) lowers the speed cap to **55%** of the clear-weather value. Gaps and lights still affect each vehicle.

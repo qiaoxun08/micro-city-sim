@@ -1,8 +1,8 @@
 # Micro City Sim
 
-**同一个路口，从晴天切到暴雨，车流会怎么变？** 这座用 TypeScript 和 Canvas 搭起的小城里，汽车会跟车等灯，公交会靠站，行人会过街。
+用 TypeScript 和 Canvas 写的交通模拟。按 `1` 是晴天，按 `5` 是风暴。路网不变，车速上限会变。
 
-[English](README.md) · [快速开始](#快速开始) · [![CI](https://github.com/qiaoxun08/micro-city-sim/actions/workflows/ci.yml/badge.svg)](https://github.com/qiaoxun08/micro-city-sim/actions/workflows/ci.yml) [![MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[在线演示](https://qiaoxun08.github.io/micro-city-sim/) · [English](README.md) · [快速开始](#快速开始) · [![CI](https://github.com/qiaoxun08/micro-city-sim/actions/workflows/ci.yml/badge.svg)](https://github.com/qiaoxun08/micro-city-sim/actions/workflows/ci.yml) [![MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 ![小城路网中的车流与天气变化](assets/demo.gif)
 
@@ -17,7 +17,7 @@ npm ci
 npm run dev
 ```
 
-## 让同一座城经历两种天气
+## 天气与车速
 
 1. 把天气强度调到 `1`，按 **1** 切到晴天，观察平均速度。
 2. 按 **5** 切到风暴。[天气模型](src/core/weather.ts)会把车辆速度上限降到晴天的 **55%**。实际车速还受跟车距离和信号灯影响。
