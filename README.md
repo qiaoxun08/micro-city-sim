@@ -70,6 +70,16 @@ The tests cover deterministic RNG, signal phases, weather speed factors, bounded
 
 The project has no backend, accounts, analytics, network requests, or private map data. The city is entirely synthetic and generated from seeds and local controls.
 
+## Keyboard shortcuts
+
+- `Space` — pause or resume
+- `R` — generate a new seed
+- `1`–`5` — switch clear, rain, snow, fog, and storm
+- `Copy seed` — copy the current deterministic seed
+- `Export snapshot` — download controls, seed, agents, and metrics as JSON
+
+Static city geometry is cached separately from the animation layer, so roads and buildings are not repainted every frame.
+
 ## GitHub Pages
 
 Vite uses `base: './'`, so the app works at a project Pages URL such as:

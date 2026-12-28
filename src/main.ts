@@ -14,6 +14,11 @@ const copy = {
     pause: '暂停',
     reset: '重置',
     random: '随机城市',
+    copySeed: '复制 Seed',
+    exportSnapshot: '导出快照',
+    running: '运行中',
+    pausedState: '已暂停',
+    shortcuts: '快捷键：空格暂停 · R 随机 · 1–5 切换天气',
     weather: '天气',
     time: '时间',
     density: '车辆密度',
@@ -50,6 +55,11 @@ const copy = {
     pause: 'Pause',
     reset: 'Reset',
     random: 'Randomize',
+    copySeed: 'Copy seed',
+    exportSnapshot: 'Export snapshot',
+    running: 'Running',
+    pausedState: 'Paused',
+    shortcuts: 'Shortcuts: Space pause · R randomize · 1–5 weather',
     weather: 'Weather',
     time: 'Time of day',
     density: 'Traffic density',
@@ -101,7 +111,7 @@ function initialize() {
   const app = document.querySelector<HTMLDivElement>('#app')!;
   let lang: Lang = 'zh';
   let seed = 24681357;
-  let paused = false;
+  let paused = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let lastTime = performance.now();
   let fps = 60;
   let frameCount = 0;
@@ -118,10 +128,11 @@ function initialize() {
   };
 
   let simulation = new CitySimulation({ seed, ...controls });
+  let lastSnapshot = simulation.snapshot(controls);
   app.innerHTML = `
     <header class="topbar">
       <a class="brand" href="#top"><span class="brand__mark">MC</span><span>micro-city-sim</span></a>
-      <div class="topbar__right"><span class="seed">seed <strong data-seed>${seed}</strong></span><button class="language" type="button" data-language>EN</button></div>
+      <div class="topbar__right"><span class="run-state" data-run-state></span><span class="seed">seed <strong data-seed>${seed}</strong></span><button class="copy-seed" type="button" data-copy-seed></button><button class="language" type="button" data-language>EN</button></div>
     </header>
     <main id="top">
       <section class="hero">
@@ -149,7 +160,8 @@ function initialize() {
           <label class="range"><span><b data-intensity-label></b><output data-output="intensity"></output></span><input id="intensity" type="range" min="0" max="1" step="0.05"></label>
           <label class="switch"><input type="checkbox" data-pedestrians checked><span></span><b data-ped-label></b></label>
           <label class="switch"><input type="checkbox" data-buses checked><span></span><b data-bus-label></b></label>
-          <div class="control-actions"><button class="button button--dark" type="button" data-pause></button><button class="button button--ghost" type="button" data-reset></button></div>
+          <div class="control-actions"><button class="button button--dark" type="button" data-pause></button><button class="button button--ghost" type="button" data-reset></button><button class="button button--ghost" type="button" data-export></button></div>
+          <p class="shortcut-hint" data-shortcuts></p>
         </aside>
         <section class="dashboard">
           <div class="metrics">
@@ -190,6 +202,9 @@ function initialize() {
     setText('[data-lede]', t.lede);
     setText('[data-run]', paused ? t.run : t.pause);
     setText('[data-random]', t.random);
+    setText('[data-copy-seed]', t.copySeed);
+    setText('[data-export]', t.exportSnapshot);
+    setText('[data-shortcuts]', t.shortcuts);
     setText('[data-weather]', t.weather);
     setText('[data-time-label]', t.time);
     setText('[data-density-label]', t.density);
@@ -209,12 +224,14 @@ function initialize() {
     setText('[data-how]', t.how);
     setText('[data-how-body]', t.howBody);
     setText('[data-footer]', t.footer);
+    setText('[data-run-state]', paused ? t.pausedState : t.running);
     setText('[data-language]', lang === 'zh' ? 'EN' : '中文');
     app.querySelector<HTMLElement>('[data-cards]')!.innerHTML = t.cards.map(([title, body]) => `<article><h3>${title}</h3><p>${body}</p></article>`).join('');
     updateReadouts(simulation.snapshot(controls));
   }
 
   function updateReadouts(snapshot: ReturnType<CitySimulation['snapshot']>) {
+    lastSnapshot = snapshot;
     setText('[data-v]', String(snapshot.metrics.vehicleCount));
     setText('[data-avg]', format(snapshot.metrics.averageSpeed));
     setText('[data-stopped]', String(snapshot.metrics.stoppedVehicles));
@@ -227,6 +244,7 @@ function initialize() {
     const minutes = Math.floor((controls.timeOfDay - hours) * 60);
     setText('[data-clock]', `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`);
     app.querySelector<HTMLElement>('[data-progress]')!.style.width = `${((snapshot.time % 12) / 12) * 100}%`;
+    setText('[data-run-state]', paused ? copy[lang].pausedState : copy[lang].running);
   }
 
   bindRange('time', (value) => { controls.timeOfDay = value; });
@@ -242,6 +260,20 @@ function initialize() {
   });
   app.querySelector<HTMLInputElement>('[data-buses]')!.addEventListener('change', (event) => {
     controls.buses = (event.target as HTMLInputElement).checked;
+  });
+  app.querySelector<HTMLButtonElement>('[data-copy-seed]')!.addEventListener('click', async () => {
+    await navigator.clipboard.writeText(String(seed));
+    setText('[data-copy-seed]', lang === 'zh' ? '已复制' : 'Copied');
+    window.setTimeout(() => setText('[data-copy-seed]', copy[lang].copySeed), 900);
+  });
+  app.querySelector<HTMLButtonElement>('[data-export]')!.addEventListener('click', () => {
+    const payload = { seed, controls, snapshot: lastSnapshot };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = `micro-city-${seed}.json`;
+    anchor.click();
+    URL.revokeObjectURL(url);
   });
   app.querySelector<HTMLButtonElement>('[data-language]')!.addEventListener('click', () => {
     lang = lang === 'zh' ? 'en' : 'zh';
@@ -261,6 +293,22 @@ function initialize() {
       applyLanguage();
     });
   }
+
+  window.addEventListener('keydown', (event) => {
+    const target = event.target as HTMLElement | null;
+    if (target?.matches('input, select, textarea')) return;
+    if (event.code === 'Space') {
+      event.preventDefault();
+      paused = !paused;
+      applyLanguage();
+    } else if (event.key.toLowerCase() === 'r') {
+      app.querySelector<HTMLButtonElement>('[data-random]')!.click();
+    } else if (/^[1-5]$/.test(event.key)) {
+      const weather = weatherOptions[Number(event.key) - 1];
+      controls.weather = weather;
+      app.querySelector<HTMLSelectElement>('[data-weather-select]')!.value = weather;
+    }
+  });
 
   const frame = (now: number) => {
     const dt = Math.min(0.1, (now - lastTime) / 1000);

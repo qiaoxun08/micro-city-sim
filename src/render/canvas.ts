@@ -65,6 +65,33 @@ function drawRoads(ctx: CanvasRenderingContext2D) {
   }
 }
 
+let backdrop: HTMLCanvasElement | null = null;
+let backdropKey = '';
+
+function getBackdrop(night: number): HTMLCanvasElement {
+  const key = String(Math.round(night * 20));
+  if (backdrop && backdropKey === key) return backdrop;
+  const canvas = document.createElement('canvas');
+  canvas.width = WORLD_SIZE;
+  canvas.height = WORLD_SIZE;
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = '#9fc7ad';
+  ctx.fillRect(0, 0, WORLD_SIZE, WORLD_SIZE);
+  for (let xIndex = 0; xIndex < ROAD_LINES.length - 1; xIndex += 1) {
+    for (let yIndex = 0; yIndex < ROAD_LINES.length - 1; yIndex += 1) {
+      const x = ROAD_LINES[xIndex] + 36;
+      const y = ROAD_LINES[yIndex] + 36;
+      const widthBlock = ROAD_LINES[xIndex + 1] - ROAD_LINES[xIndex] - 72;
+      const heightBlock = ROAD_LINES[yIndex + 1] - ROAD_LINES[yIndex] - 72;
+      drawBuilding(ctx, x, y, widthBlock, heightBlock, xIndex * 17 + yIndex * 31, night);
+    }
+  }
+  drawRoads(ctx);
+  backdrop = canvas;
+  backdropKey = key;
+  return canvas;
+}
+
 function drawSignals(ctx: CanvasRenderingContext2D, time: number) {
   for (const x of ROAD_LINES) {
     for (const y of ROAD_LINES) {
@@ -197,20 +224,8 @@ export function drawCity(
   ctx.translate(offsetX, offsetY);
   ctx.scale(scale, scale);
 
-  ctx.fillStyle = '#9fc7ad';
-  ctx.fillRect(0, 0, WORLD_SIZE, WORLD_SIZE);
-
-  for (let xIndex = 0; xIndex < ROAD_LINES.length - 1; xIndex += 1) {
-    for (let yIndex = 0; yIndex < ROAD_LINES.length - 1; yIndex += 1) {
-      const x = ROAD_LINES[xIndex] + 36;
-      const y = ROAD_LINES[yIndex] + 36;
-      const widthBlock = ROAD_LINES[xIndex + 1] - ROAD_LINES[xIndex] - 72;
-      const heightBlock = ROAD_LINES[yIndex + 1] - ROAD_LINES[yIndex] - 72;
-      drawBuilding(ctx, x, y, widthBlock, heightBlock, xIndex * 17 + yIndex * 31, 1 - Math.max(0, Math.sin(((controls.timeOfDay - 6) / 12) * Math.PI)));
-    }
-  }
-
-  drawRoads(ctx);
+  const night = 1 - Math.max(0, Math.sin(((controls.timeOfDay - 6) / 12) * Math.PI));
+  ctx.drawImage(getBackdrop(night), 0, 0, WORLD_SIZE, WORLD_SIZE);
   drawSignals(ctx, snapshot.time);
   for (const pedestrian of snapshot.pedestrians) drawPedestrian(ctx, pedestrian);
   for (const vehicle of snapshot.vehicles) drawVehicle(ctx, vehicle);
