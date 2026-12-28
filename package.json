@@ -1,7 +1,7 @@
 {
   "name": "micro-city-sim",
   "version": "0.1.0",
-  "description": "A deterministic, weather-aware traffic and pedestrian simulation playground.",
+  "description": "一座会自己思考、等灯、避雨的小城：确定性交通与天气模拟 Playground。",
   "type": "module",
   "license": "MIT",
   "scripts": {
@@ -10,7 +10,8 @@
     "build": "npm run typecheck && vite build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "record:demo": "node tools/record-demo.mjs"
+    "record:demo": "node tools/record-demo.mjs",
+    "check": "npm run typecheck && npm test && npm run build"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
@@ -18,5 +19,16 @@
     "typescript": "^5.7.2",
     "vite": "^6.0.5",
     "vitest": "^2.1.8"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/qiaoxun08/micro-city-sim.git"
+  },
+  "homepage": "https://github.com/qiaoxun08/micro-city-sim",
+  "bugs": {
+    "url": "https://github.com/qiaoxun08/micro-city-sim/issues"
   }
 }
