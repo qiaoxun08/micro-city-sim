@@ -1,10 +1,21 @@
 # Micro City Sim
+> **让一座小城自己运转起来。**
+>
+> 确定性、天气感知的交通与人群模拟 Playground：车辆、红绿灯、公交、行人和昼夜共同构成一个可玩的微型城市。
+>
+> A deterministic, weather-aware traffic and crowd playground where vehicles, signals, buses, people, and daylight share one living city.
 
 **A tiny city that thinks.**
 
 Micro City Sim is a deterministic, weather-aware traffic and pedestrian simulation playground built with TypeScript and Canvas. Cars follow one another, brake at traffic lights, slow down in bad weather, and wrap around a synthetic city grid. Pedestrians cross at intersections, buses dwell at stops, and the whole scene changes with daylight and weather.
 
 ![Micro City Sim demo](assets/demo.gif)
+
+## Why teams download it
+
+- The first viewport proves the idea instead of describing it.
+- The interaction exposes the mechanism instead of hiding it behind marketing copy.
+- The repository is usable, testable, responsive, and safe to adapt.
 
 ## What is actually simulated
 
