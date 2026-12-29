@@ -2,11 +2,11 @@
 
 同一条街，晴天和风暴中的车流差多少？这座 TypeScript + Canvas 小城可以切换五种天气，复制链接就能把相同开局发给朋友。
 
-[在线演示](https://qiaoxun08.github.io/micro-city-sim/?lang=zh) · [English](README.md) · [快速开始](#快速开始) · [![CI](https://github.com/qiaoxun08/micro-city-sim/actions/workflows/ci.yml/badge.svg)](https://github.com/qiaoxun08/micro-city-sim/actions/workflows/ci.yml) [![MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[在线演示](https://demo.xunqiao.xyz/micro-city-sim/?lang=zh)（[海外 / GitHub Pages 备用](https://qiaoxun08.github.io/micro-city-sim/?lang=zh)）· [更多项目](https://xunqiao.xyz/projects) · [English](README.md) · [快速开始](#快速开始) · [![CI](https://github.com/qiaoxun08/micro-city-sim/actions/workflows/ci.yml/badge.svg)](https://github.com/qiaoxun08/micro-city-sim/actions/workflows/ci.yml) [![MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-[![小城路网中的车流与天气变化](assets/demo.gif)](https://qiaoxun08.github.io/micro-city-sim/?seed=42&density=46&intensity=1&lang=zh&weather=storm&time=18)
+[![小城路网中的车流与天气变化](assets/demo.gif)](https://demo.xunqiao.xyz/micro-city-sim/?seed=42&density=46&intensity=1&lang=zh&weather=storm&time=18)
 
-**用同一个种子 42 试三种开局**　[晴天早高峰](https://qiaoxun08.github.io/micro-city-sim/?seed=42&density=46&intensity=1&lang=zh&weather=clear&time=8) · [黄昏风暴](https://qiaoxun08.github.io/micro-city-sim/?seed=42&density=46&intensity=1&lang=zh&weather=storm&time=18) · [雪夜](https://qiaoxun08.github.io/micro-city-sim/?seed=42&density=46&intensity=1&lang=zh&weather=snow&time=21)
+**用同一个种子 42 试三种开局**　[晴天早高峰](https://demo.xunqiao.xyz/micro-city-sim/?seed=42&density=46&intensity=1&lang=zh&weather=clear&time=8) · [黄昏风暴](https://demo.xunqiao.xyz/micro-city-sim/?seed=42&density=46&intensity=1&lang=zh&weather=storm&time=18) · [雪夜](https://demo.xunqiao.xyz/micro-city-sim/?seed=42&density=46&intensity=1&lang=zh&weather=snow&time=21)
 
 ## 快速开始
 

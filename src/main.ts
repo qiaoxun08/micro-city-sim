@@ -11,6 +11,7 @@ const copy = {
     titleB: '五种天气。',
     lede: '把晴天换成风暴，看看同一条路上的车如何减速、等灯、重新出发。',
     share: '复制场景链接',
+    home: '← 寻桥',
     limit: '车速上限',
     controls: '调整城市参数',
     eyebrow: '确定性交通 · 天气 · 人群模拟',
@@ -55,6 +56,7 @@ const copy = {
     titleB: 'Five skies.',
     lede: 'Turn clear skies into a storm. Follow the cars as they brake, wait at lights and pick up speed again.',
     share: 'Copy scene link',
+    home: '← Xunqiao',
     limit: 'Speed limit',
     controls: 'Shape the city',
     eyebrow: 'Deterministic traffic · weather · crowd simulation',
@@ -128,12 +130,16 @@ function initialize() {
   let canvasVisible = true;
   let documentVisible = !document.hidden;
   let ready = false;
+  const isLocalBundle =
+    (location.hostname === '127.0.0.1' && location.port === '4191') ||
+    (location.hostname === 'localhost' && location.port === '4191');
+  const homeHref = isLocalBundle ? 'http://127.0.0.1:3010/' : 'https://xunqiao.xyz/';
 
   let simulation = new CitySimulation({ seed, ...controls });
   app.innerHTML = `
     <header class="topbar">
       <a class="brand" href="#top"><span class="brand__mark">MC</span><span>micro-city-sim</span></a>
-      <div class="topbar__right"><span class="run-state" data-run-state></span><span class="seed">seed <strong data-seed>${seed}</strong></span><button class="copy-seed" type="button" data-copy-seed></button><a class="source" href="https://github.com/qiaoxun08/micro-city-sim">GitHub ↗</a><button class="language" type="button" data-language>EN</button></div>
+      <div class="topbar__right"><span class="run-state" data-run-state></span><span class="seed">seed <strong data-seed>${seed}</strong></span><button class="copy-seed" type="button" data-copy-seed></button><a class="home-link" href="${homeHref}" data-home-link></a><a class="source" href="https://github.com/qiaoxun08/micro-city-sim">GitHub ↗</a><button class="language" type="button" data-language>EN</button></div>
     </header>
     <main id="top">
       <section class="hero">
@@ -285,6 +291,7 @@ function initialize() {
     setText('[data-how-body]', t.howBody);
     setText('[data-footer]', t.footer);
     setText('[data-run-state]', paused ? t.pausedState : t.running);
+    setText('[data-home-link]', t.home);
     setText('[data-language]', lang === 'zh' ? 'EN' : '中文');
     app.querySelector<HTMLElement>('[data-cards]')!.innerHTML = t.cards.map(([title, body]) => `<article><h3>${title}</h3><p>${body}</p></article>`).join('');
     updateReadouts(simulation.snapshot(controls));

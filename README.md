@@ -2,11 +2,11 @@
 
 How does a storm change traffic on the same street? Switch between five skies in a TypeScript and Canvas simulation, then share the starting conditions with a link.
 
-[Live demo](https://qiaoxun08.github.io/micro-city-sim/?lang=en) · [简体中文](README_CN.md) · [Quick start](#quick-start) · [![CI](https://github.com/qiaoxun08/micro-city-sim/actions/workflows/ci.yml/badge.svg)](https://github.com/qiaoxun08/micro-city-sim/actions/workflows/ci.yml) [![MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[Live demo](https://demo.xunqiao.xyz/micro-city-sim/?lang=en) ([GitHub Pages fallback](https://qiaoxun08.github.io/micro-city-sim/?lang=en)) · [More projects](https://xunqiao.xyz/projects) · [简体中文](README_CN.md) · [Quick start](#quick-start) · [![CI](https://github.com/qiaoxun08/micro-city-sim/actions/workflows/ci.yml/badge.svg)](https://github.com/qiaoxun08/micro-city-sim/actions/workflows/ci.yml) [![MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-[![Traffic and weather changing on the city grid](assets/demo.gif)](https://qiaoxun08.github.io/micro-city-sim/?seed=42&density=46&intensity=1&lang=en&weather=storm&time=18)
+[![Traffic and weather changing on the city grid](assets/demo.gif)](https://demo.xunqiao.xyz/micro-city-sim/?seed=42&density=46&intensity=1&lang=en&weather=storm&time=18)
 
-**Start with seed 42** · [Clear morning](https://qiaoxun08.github.io/micro-city-sim/?seed=42&density=46&intensity=1&lang=en&weather=clear&time=8) · [Storm at dusk](https://qiaoxun08.github.io/micro-city-sim/?seed=42&density=46&intensity=1&lang=en&weather=storm&time=18) · [Snow at night](https://qiaoxun08.github.io/micro-city-sim/?seed=42&density=46&intensity=1&lang=en&weather=snow&time=21)
+**Start with seed 42** · [Clear morning](https://demo.xunqiao.xyz/micro-city-sim/?seed=42&density=46&intensity=1&lang=en&weather=clear&time=8) · [Storm at dusk](https://demo.xunqiao.xyz/micro-city-sim/?seed=42&density=46&intensity=1&lang=en&weather=storm&time=18) · [Snow at night](https://demo.xunqiao.xyz/micro-city-sim/?seed=42&density=46&intensity=1&lang=en&weather=snow&time=21)
 
 ## Quick start
 
