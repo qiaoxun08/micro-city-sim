@@ -131,9 +131,13 @@ function initialize() {
   let documentVisible = !document.hidden;
   let ready = false;
   const isLocalBundle =
-    (location.hostname === '127.0.0.1' && location.port === '4191') ||
-    (location.hostname === 'localhost' && location.port === '4191');
-  const homeHref = isLocalBundle ? 'http://127.0.0.1:3010/' : 'https://xunqiao.xyz/';
+    (location.hostname === '127.0.0.1' || location.hostname === 'localhost') &&
+    location.port === '4191';
+  const homeBase = isLocalBundle ? 'http://127.0.0.1:3010' : 'https://xunqiao.xyz';
+  const fromParam = new URLSearchParams(location.search).get('from');
+  const cameFromXunqiao = fromParam === 'home' || fromParam === 'projects';
+  const homeHref = `${homeBase}${fromParam === 'projects' ? '/projects' : '/'}`;
+  const entryHistoryLength = window.history.length;
 
   let simulation = new CitySimulation({ seed, ...controls });
   app.innerHTML = `
@@ -249,6 +253,13 @@ function initialize() {
   }
 
   skies.forEach((button, i) => button.addEventListener('click', () => setWeather(weatherOptions[i])));
+  app.querySelector<HTMLAnchorElement>('[data-home-link]')?.addEventListener('click', (event) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    if (cameFromXunqiao && window.history.length === entryHistoryLength && window.history.length > 1) {
+      event.preventDefault();
+      window.history.back();
+    }
+  });
   function applyLanguage() {
     const t = copy[lang];
     document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
