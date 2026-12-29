@@ -120,7 +120,8 @@ function initialize() {
   const scenario = readScenario(location.search, navigator.language);
   const { controls } = scenario;
   let { seed, lang } = scenario;
-  let paused = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let paused = reducedMotion.matches;
   let lastTime = performance.now();
   let fps = 60;
   let frameCount = 0;
@@ -128,14 +129,23 @@ function initialize() {
   let rafId: number | null = null;
   let singleDrawId: number | null = null;
   let canvasVisible = true;
+  const visibleReadouts = new Set<Element>();
+  const shouldAnimate = () => !paused && documentVisible && (canvasVisible || visibleReadouts.size > 0);
   let documentVisible = !document.hidden;
   let ready = false;
   const isLocalBundle =
     (location.hostname === '127.0.0.1' || location.hostname === 'localhost') &&
     location.port === '4191';
   const homeBase = isLocalBundle ? 'http://127.0.0.1:3010' : 'https://xunqiao.xyz';
-  const fromParam = new URLSearchParams(location.search).get('from');
-  const cameFromXunqiao = fromParam === 'home' || fromParam === 'projects';
+  // Only the original same-tab visit can use browser history.
+  const entryUrl = new URL(location.href);
+  const fromParam = entryUrl.searchParams.get('from');
+  const cameFromXunqiao = entryUrl.searchParams.get('back') === '1' &&
+    (fromParam === 'home' || fromParam === 'projects');
+  if (entryUrl.searchParams.has('back')) {
+    entryUrl.searchParams.delete('back');
+    window.history.replaceState(window.history.state, '', entryUrl);
+  }
   const homeHref = `${homeBase}${fromParam === 'projects' ? '/projects' : '/'}`;
   const entryHistoryLength = window.history.length;
 
@@ -203,13 +213,19 @@ function initialize() {
   `;
 
   const canvas = app.querySelector<HTMLCanvasElement>('canvas')!;
+  const progress = app.querySelector<HTMLElement>('[data-progress]')!;
+  const labels = new Map<string, HTMLElement>();
   const setText = (selector: string, text: string) => {
-    const element = app.querySelector<HTMLElement>(selector);
+    let element = labels.get(selector);
+    if (!element) {
+      element = app.querySelector<HTMLElement>(selector) ?? undefined;
+      if (element) labels.set(selector, element);
+    }
     if (element && element.textContent !== text) element.textContent = text;
   };
 
   function renderFrame(snapshot: ReturnType<CitySimulation['snapshot']>) {
-    drawCity(canvas, snapshot, controls);
+    if (canvasVisible) drawCity(canvas, snapshot, controls);
     updateReadouts(snapshot);
   }
 
@@ -223,8 +239,7 @@ function initialize() {
 
   function syncLoop() {
     if (!ready) return;
-    const shouldLoop = !paused && canvasVisible && documentVisible;
-    if (shouldLoop) {
+    if (shouldAnimate()) {
       if (rafId === null) {
         lastTime = performance.now();
         fpsTime = lastTime;
@@ -318,9 +333,7 @@ function initialize() {
     setText('[data-fps]', String(Math.round(fps)));
     setText('[data-phase]', snapshot.phase === 'east-west' ? copy[lang].phaseEw : copy[lang].phaseNs);
     setText('[data-clock]', clockLabel(controls.timeOfDay));
-    const progress = app.querySelector<HTMLElement>('[data-progress]');
-    const nextWidth = `${((snapshot.time % 12) / 12) * 100}%`;
-    if (progress && progress.style.width !== nextWidth) progress.style.width = nextWidth;
+    progress.style.transform = `scaleX(${(snapshot.time % 12) / 12})`;
     setText('[data-run-state]', paused ? copy[lang].pausedState : copy[lang].running);
   }
 
@@ -405,7 +418,7 @@ function initialize() {
 
   window.addEventListener('keydown', (event) => {
     const target = event.target as HTMLElement | null;
-    if (event.ctrlKey || event.altKey || event.metaKey || target?.matches('input, select, textarea, [contenteditable]')) return;
+    if (event.repeat || event.isComposing || event.ctrlKey || event.altKey || event.metaKey || target?.matches('input, select, textarea, [contenteditable]')) return;
     if (event.code === 'Space' && target?.closest('button, a')) return;
     if (event.code === 'Space') {
       event.preventDefault();
@@ -419,7 +432,7 @@ function initialize() {
 
   const frame = (now: number) => {
     rafId = null;
-    if (paused || !canvasVisible || !documentVisible) return;
+    if (!shouldAnimate()) return;
     const dt = Math.min(0.1, (now - lastTime) / 1000);
     lastTime = now;
     frameCount += 1;
@@ -435,14 +448,18 @@ function initialize() {
 
   if ('IntersectionObserver' in window) {
     const observer = new IntersectionObserver((entries) => {
-      const entry = entries[entries.length - 1];
-      if (!entry) return;
       const wasVisible = canvasVisible;
-      canvasVisible = entry.isIntersecting;
+      for (const entry of entries) {
+        if (entry.target === canvas) canvasVisible = entry.isIntersecting;
+        else if (entry.isIntersecting) visibleReadouts.add(entry.target);
+        else visibleReadouts.delete(entry.target);
+      }
       syncLoop();
       if (paused && !wasVisible && canvasVisible) requestSingleDraw();
     });
     observer.observe(canvas);
+    // On a narrow screen the instruments can be a viewport below the map.
+    app.querySelectorAll('.metrics, .signal-track').forEach(node => observer.observe(node));
   }
 
   if ('ResizeObserver' in window) {
@@ -454,6 +471,10 @@ function initialize() {
 
   window.addEventListener('resize', () => {
     if (paused) requestSingleDraw();
+  });
+
+  reducedMotion.addEventListener('change', (event) => {
+    if (event.matches && !paused) togglePause();
   });
 
   document.addEventListener('visibilitychange', () => {
