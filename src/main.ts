@@ -123,6 +123,11 @@ function initialize() {
   let fps = 60;
   let frameCount = 0;
   let fpsTime = lastTime;
+  let rafId: number | null = null;
+  let singleDrawId: number | null = null;
+  let canvasVisible = true;
+  let documentVisible = !document.hidden;
+  let ready = false;
 
   let simulation = new CitySimulation({ seed, ...controls });
   app.innerHTML = `
@@ -190,8 +195,39 @@ function initialize() {
   const canvas = app.querySelector<HTMLCanvasElement>('canvas')!;
   const setText = (selector: string, text: string) => {
     const element = app.querySelector<HTMLElement>(selector);
-    if (element) element.textContent = text;
+    if (element && element.textContent !== text) element.textContent = text;
   };
+
+  function renderFrame(snapshot: ReturnType<CitySimulation['snapshot']>) {
+    drawCity(canvas, snapshot, controls);
+    updateReadouts(snapshot);
+  }
+
+  function requestSingleDraw() {
+    if (!ready || singleDrawId !== null) return;
+    singleDrawId = requestAnimationFrame(() => {
+      singleDrawId = null;
+      renderFrame(simulation.snapshot(controls));
+    });
+  }
+
+  function syncLoop() {
+    if (!ready) return;
+    const shouldLoop = !paused && canvasVisible && documentVisible;
+    if (shouldLoop) {
+      if (rafId === null) {
+        lastTime = performance.now();
+        fpsTime = lastTime;
+        frameCount = 0;
+        rafId = requestAnimationFrame(frame);
+      }
+      return;
+    }
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+  }
 
   const weatherSelect = app.querySelector<HTMLSelectElement>('[data-weather-select]')!;
   const skies = app.querySelectorAll<HTMLButtonElement>('[data-sky]');
@@ -203,6 +239,7 @@ function initialize() {
     for (const button of skies) button.setAttribute('aria-pressed', String(button.dataset.sky === kind));
     const cap = Math.round(weatherSpeedFactor(kind, controls.weatherIntensity) * 100);
     setText('[data-weather-label]', `${skyLabel(kind)} · ${copy[lang].limit} ${cap}%`);
+    if (paused) requestSingleDraw();
   }
 
   skies.forEach((button, i) => button.addEventListener('click', () => setWeather(weatherOptions[i])));
@@ -251,6 +288,7 @@ function initialize() {
     setText('[data-language]', lang === 'zh' ? 'EN' : '中文');
     app.querySelector<HTMLElement>('[data-cards]')!.innerHTML = t.cards.map(([title, body]) => `<article><h3>${title}</h3><p>${body}</p></article>`).join('');
     updateReadouts(simulation.snapshot(controls));
+    if (paused) requestSingleDraw();
   }
 
   function updateReadouts(snapshot: ReturnType<CitySimulation['snapshot']>) {
@@ -262,13 +300,25 @@ function initialize() {
     setText('[data-fps]', String(Math.round(fps)));
     setText('[data-phase]', snapshot.phase === 'east-west' ? copy[lang].phaseEw : copy[lang].phaseNs);
     setText('[data-clock]', clockLabel(controls.timeOfDay));
-    app.querySelector<HTMLElement>('[data-progress]')!.style.width = `${((snapshot.time % 12) / 12) * 100}%`;
+    const progress = app.querySelector<HTMLElement>('[data-progress]');
+    const nextWidth = `${((snapshot.time % 12) / 12) * 100}%`;
+    if (progress && progress.style.width !== nextWidth) progress.style.width = nextWidth;
     setText('[data-run-state]', paused ? copy[lang].pausedState : copy[lang].running);
   }
 
-  bindRange('time', controls.timeOfDay, (value) => { controls.timeOfDay = value; });
-  bindRange('density', controls.trafficDensity, (value) => { controls.trafficDensity = value; simulation.setTrafficDensity(value); });
-  bindRange('speed', controls.simSpeed, (value) => { controls.simSpeed = value; });
+  bindRange('time', controls.timeOfDay, (value) => {
+    controls.timeOfDay = value;
+    if (paused) requestSingleDraw();
+  });
+  bindRange('density', controls.trafficDensity, (value) => {
+    controls.trafficDensity = value;
+    simulation.setTrafficDensity(value);
+    if (paused) requestSingleDraw();
+  });
+  bindRange('speed', controls.simSpeed, (value) => {
+    controls.simSpeed = value;
+    if (paused) requestSingleDraw();
+  });
   bindRange('intensity', controls.weatherIntensity, (value) => {
     controls.weatherIntensity = value;
     setWeather(controls.weather);
@@ -281,6 +331,7 @@ function initialize() {
     toggle.addEventListener('change', () => {
       controls[key] = toggle.checked;
       simulation.setGroups(controls);
+      if (paused) requestSingleDraw();
     });
   }
 
@@ -319,15 +370,19 @@ function initialize() {
     seed = Math.floor(Math.random() * 99_999_999);
     simulation = new CitySimulation({ seed, ...controls });
     setText('[data-seed]', String(seed));
+    if (paused) requestSingleDraw();
   });
   app.querySelector<HTMLButtonElement>('[data-reset]')!.addEventListener('click', () => {
     simulation = new CitySimulation({ seed, ...controls });
+    if (paused) requestSingleDraw();
   });
+  const togglePause = () => {
+    paused = !paused;
+    applyLanguage();
+    syncLoop();
+  };
   for (const selector of ['[data-run]', '[data-pause]']) {
-    app.querySelector<HTMLButtonElement>(selector)!.addEventListener('click', () => {
-      paused = !paused;
-      applyLanguage();
-    });
+    app.querySelector<HTMLButtonElement>(selector)!.addEventListener('click', togglePause);
   }
 
   window.addEventListener('keydown', (event) => {
@@ -336,8 +391,7 @@ function initialize() {
     if (event.code === 'Space' && target?.closest('button, a')) return;
     if (event.code === 'Space') {
       event.preventDefault();
-      paused = !paused;
-      applyLanguage();
+      togglePause();
     } else if (event.key.toLowerCase() === 'r') {
       app.querySelector<HTMLButtonElement>('[data-random]')!.click();
     } else if (/^[1-5]$/.test(event.key)) {
@@ -346,6 +400,8 @@ function initialize() {
   });
 
   const frame = (now: number) => {
+    rafId = null;
+    if (paused || !canvasVisible || !documentVisible) return;
     const dt = Math.min(0.1, (now - lastTime) / 1000);
     lastTime = now;
     frameCount += 1;
@@ -354,14 +410,44 @@ function initialize() {
       frameCount = 0;
       fpsTime = now;
     }
-    const snapshot = paused ? simulation.snapshot(controls) : simulation.step(dt, controls);
-    drawCity(canvas, snapshot, controls);
-    updateReadouts(snapshot);
-    requestAnimationFrame(frame);
+    const snapshot = simulation.step(dt, controls);
+    renderFrame(snapshot);
+    rafId = requestAnimationFrame(frame);
   };
 
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver((entries) => {
+      const entry = entries[entries.length - 1];
+      if (!entry) return;
+      const wasVisible = canvasVisible;
+      canvasVisible = entry.isIntersecting;
+      syncLoop();
+      if (paused && !wasVisible && canvasVisible) requestSingleDraw();
+    });
+    observer.observe(canvas);
+  }
+
+  if ('ResizeObserver' in window) {
+    const resizeObserver = new ResizeObserver(() => {
+      if (paused) requestSingleDraw();
+    });
+    resizeObserver.observe(canvas);
+  }
+
+  window.addEventListener('resize', () => {
+    if (paused) requestSingleDraw();
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    documentVisible = !document.hidden;
+    syncLoop();
+    if (paused && documentVisible && canvasVisible) requestSingleDraw();
+  });
+
+  ready = true;
   applyLanguage();
-  requestAnimationFrame(frame);
+  renderFrame(simulation.snapshot(controls));
+  syncLoop();
 
   (window as typeof window & { __MICRO_CITY_DEMO__?: unknown }).__MICRO_CITY_DEMO__ = {
     setWeather,
