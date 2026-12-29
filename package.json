@@ -10,7 +10,7 @@
     "build": "npm run typecheck && vite build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "record:demo": "node tools/record-demo.mjs",
+    "record:demo": "npm run build && node tools/record-demo.mjs",
     "check": "npm run typecheck && npm test && npm run build"
   },
   "devDependencies": {

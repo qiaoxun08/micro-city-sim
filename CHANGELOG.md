@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Share the seed, language and all seven simulation controls in a validated scene link.
+- Compare weather caps on the canvas, restore accurate slider defaults and re-enable traffic groups after reset.
+
 ## 0.1.0
 
 - Add deterministic seeded traffic and pedestrian simulation.

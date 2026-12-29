@@ -117,6 +117,19 @@ export class CitySimulation {
     }
   }
 
+  setGroups({ buses, pedestrians }: Pick<SimulationControls, 'buses' | 'pedestrians'>): void {
+    if (!pedestrians) this.pedestrianAgents.length = 0;
+    else if (!this.pedestrianAgents.length) this.createPedestrians(34);
+
+    if (buses && !this.vehicles.some(vehicle => vehicle.kind === 'bus')) this.createBuses();
+    if (!buses) {
+      // Hidden buses must not block cars in the following-distance model.
+      for (let i = this.vehicles.length - 1; i >= 0; i -= 1) {
+        if (this.vehicles[i].kind === 'bus') this.vehicles.splice(i, 1);
+      }
+    }
+  }
+
   private nearestVehicleAhead(vehicle: VehicleAgent): number {
     let nearest = Number.POSITIVE_INFINITY;
     for (const other of this.vehicles) {

@@ -1,14 +1,18 @@
-import { CitySimulation, weatherLabel, type SimulationControls, type WeatherKind } from './core';
+import { CitySimulation, weatherLabel, weatherSpeedFactor, type WeatherKind } from './core';
+import { clockLabel, readScenario, scenarioLink, weatherOptions } from './scenario';
 import { drawCity } from './render/canvas';
 import './styles.css';
 
-type Lang = 'zh' | 'en';
+const weatherZh = { clear: '晴天', rain: '小雨', snow: '下雪', fog: '浓雾', storm: '风暴' };
 
 const copy = {
   zh: {
-    titleA: '一座会思考的',
-    titleB: '微型城市。',
-    lede: '车辆会跟车、等灯、避让；行人会过街；公交会进站；天气、昼夜和密度都会改变整座城市的节奏。',
+    titleA: '一座小城，',
+    titleB: '五种天气。',
+    lede: '把晴天换成风暴，看看同一条路上的车如何减速、等灯、重新出发。',
+    share: '复制场景链接',
+    limit: '车速上限',
+    controls: '调整城市参数',
     eyebrow: '确定性交通 · 天气 · 人群模拟',
     run: '开始模拟',
     pause: '暂停',
@@ -37,19 +41,22 @@ const copy = {
     },
     phaseEw: '东西向',
     phaseNs: '南北向',
-    how: '它不是随机闪烁的动画。',
+    how: '一辆车为什么会停下？',
     howBody: '每次运行都由 seed 决定。车辆通过速度、前车距离、红绿灯和天气共同决定下一步；相同的 seed 与参数会得到相同的初始世界。',
     cards: [
       ['确定性种子', '相同 seed 可复现同一座城市，适合测试、录制和调试。'],
-      ['车辆跟车模型', '车辆会考虑前车距离、道路方向、红绿灯和天气制动。'],
+      ['车辆跟车模型', '车辆会根据前车距离、道路方向、红绿灯和天气调整速度。'],
       ['城市级天气', '雨、雪、雾、风暴会改变速度、能见度、路面和昼夜氛围。'],
     ],
     footer: 'Micro City Sim / deterministic urban motion',
   },
   en: {
-    titleA: 'A tiny city',
-    titleB: 'that thinks.',
-    lede: 'Cars follow, brake, and wait. People cross. Buses stop. Weather, daylight, and density change the rhythm of the whole city.',
+    titleA: 'One city.',
+    titleB: 'Five skies.',
+    lede: 'Turn clear skies into a storm. Follow the cars as they brake, wait at lights and pick up speed again.',
+    share: 'Copy scene link',
+    limit: 'Speed limit',
+    controls: 'Shape the city',
     eyebrow: 'Deterministic traffic · weather · crowd simulation',
     run: 'Run simulation',
     pause: 'Pause',
@@ -78,7 +85,7 @@ const copy = {
     },
     phaseEw: 'East–West',
     phaseNs: 'North–South',
-    how: 'This is not a random animation.',
+    how: 'What makes a car stop?',
     howBody: 'Every run is determined by a seed. Cars combine speed, leading-vehicle distance, signals, and weather to choose their next step. The same seed and controls create the same initial world.',
     cards: [
       ['Deterministic seeds', 'Reproduce the same city for tests, recordings, and debugging.'],
@@ -89,18 +96,17 @@ const copy = {
   },
 } as const;
 
-const weatherOptions: WeatherKind[] = ['clear', 'rain', 'snow', 'fog', 'storm'];
-
 function format(value: number, digits = 1) {
   return value.toFixed(digits);
 }
 
-function bindRange(id: string, onChange: (value: number) => void) {
+function bindRange(id: string, initial: number, onChange: (value: number) => void) {
   const input = document.querySelector<HTMLInputElement>(`#${id}`)!;
   const output = document.querySelector<HTMLElement>(`[data-output="${id}"]`)!;
+  input.value = String(initial);
   const update = () => {
     const value = Number(input.value);
-    output.textContent = id === 'time' ? `${String(Math.floor(value)).padStart(2, '0')}:00` : format(value, id === 'density' ? 0 : 1);
+    output.textContent = id === 'time' ? clockLabel(value) : format(value, id === 'intensity' ? 2 : id === 'density' ? 0 : 1);
     onChange(value);
   };
   input.addEventListener('input', update);
@@ -109,30 +115,20 @@ function bindRange(id: string, onChange: (value: number) => void) {
 
 function initialize() {
   const app = document.querySelector<HTMLDivElement>('#app')!;
-  let lang: Lang = 'zh';
-  let seed = 24681357;
+  const scenario = readScenario(location.search, navigator.language);
+  const { controls } = scenario;
+  let { seed, lang } = scenario;
   let paused = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let lastTime = performance.now();
   let fps = 60;
   let frameCount = 0;
   let fpsTime = lastTime;
 
-  const controls: SimulationControls = {
-    weather: 'rain',
-    weatherIntensity: 0.55,
-    timeOfDay: 16.5,
-    simSpeed: 1,
-    trafficDensity: 34,
-    pedestrians: true,
-    buses: true,
-  };
-
   let simulation = new CitySimulation({ seed, ...controls });
-  let lastSnapshot = simulation.snapshot(controls);
   app.innerHTML = `
     <header class="topbar">
       <a class="brand" href="#top"><span class="brand__mark">MC</span><span>micro-city-sim</span></a>
-      <div class="topbar__right"><span class="run-state" data-run-state></span><span class="seed">seed <strong data-seed>${seed}</strong></span><button class="copy-seed" type="button" data-copy-seed></button><button class="language" type="button" data-language>EN</button></div>
+      <div class="topbar__right"><span class="run-state" data-run-state></span><span class="seed">seed <strong data-seed>${seed}</strong></span><button class="copy-seed" type="button" data-copy-seed></button><a class="source" href="https://github.com/qiaoxun08/micro-city-sim">GitHub ↗</a><button class="language" type="button" data-language>EN</button></div>
     </header>
     <main id="top">
       <section class="hero">
@@ -141,20 +137,25 @@ function initialize() {
           <h1><span data-title-a></span><br><em data-title-b></em></h1>
           <p class="lede" data-lede></p>
           <div class="hero__actions">
-            <button class="button button--light" type="button" data-run></button>
+            <button class="button button--light" type="button" data-share></button>
+            <button class="button button--ghost" type="button" data-run></button>
             <button class="button button--ghost" type="button" data-random></button>
           </div>
+          <input data-copy-fallback hidden readonly>
         </div>
         <div class="stage">
-          <canvas aria-label="Interactive city simulation"></canvas>
-          <div class="stage__badge"><span data-weather-label></span><strong data-clock>16:30</strong></div>
+          <div class="stage__map">
+            <canvas aria-label="Interactive city simulation"></canvas>
+            <div class="stage__badge"><span data-weather-label></span><strong data-clock></strong></div>
+          </div>
+          <div class="skies" role="group" data-skies>${weatherOptions.map((kind) => `<button type="button" data-sky="${kind}"></button>`).join('')}</div>
         </div>
       </section>
       <section class="lab">
         <aside class="controls panel">
-          <div class="panel__title"><span>CONTROL ROOM</span><h2>Shape the city.</h2></div>
+          <div class="panel__title"><span>CONTROL ROOM</span><h2 data-control-title></h2></div>
           <label class="select"><span data-weather></span><select data-weather-select>${weatherOptions.map((item) => `<option value="${item}">${item}</option>`).join('')}</select></label>
-          <label class="range"><span><b data-time-label></b><output data-output="time"></output></span><input id="time" type="range" min="0" max="23.8" step="0.2"></label>
+          <label class="range"><span><b data-time-label></b><output data-output="time"></output></span><input id="time" type="range" min="0" max="23.9" step="0.1"></label>
           <label class="range"><span><b data-density-label></b><output data-output="density"></output></span><input id="density" type="range" min="6" max="70" step="1"></label>
           <label class="range"><span><b data-speed-label></b><output data-output="speed"></output></span><input id="speed" type="range" min="0.2" max="2.5" step="0.1"></label>
           <label class="range"><span><b data-intensity-label></b><output data-output="intensity"></output></span><input id="intensity" type="range" min="0" max="1" step="0.05"></label>
@@ -192,10 +193,32 @@ function initialize() {
     if (element) element.textContent = text;
   };
 
+  const weatherSelect = app.querySelector<HTMLSelectElement>('[data-weather-select]')!;
+  const skies = app.querySelectorAll<HTMLButtonElement>('[data-sky]');
+  const skyLabel = (kind: WeatherKind) => lang === 'zh' ? weatherZh[kind] : weatherLabel(kind);
+
+  function setWeather(kind: WeatherKind) {
+    controls.weather = kind;
+    weatherSelect.value = kind;
+    for (const button of skies) button.setAttribute('aria-pressed', String(button.dataset.sky === kind));
+    const cap = Math.round(weatherSpeedFactor(kind, controls.weatherIntensity) * 100);
+    setText('[data-weather-label]', `${skyLabel(kind)} · ${copy[lang].limit} ${cap}%`);
+  }
+
+  skies.forEach((button, i) => button.addEventListener('click', () => setWeather(weatherOptions[i])));
   function applyLanguage() {
     const t = copy[lang];
     document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
-    document.title = lang === 'zh' ? 'Micro City Sim — 会思考的微型城市' : 'Micro City Sim — a tiny city that thinks';
+    document.title = lang === 'zh' ? 'Micro City Sim — 一座小城，五种天气' : 'Micro City Sim — One city, five skies';
+    setText('[data-control-title]', t.controls);
+    setText('[data-share]', t.share);
+    app.querySelector('[data-skies]')!.setAttribute('aria-label', t.weather);
+    canvas.setAttribute('aria-label', lang === 'zh' ? '小城车流模拟' : 'Interactive city simulation');
+    weatherOptions.forEach((kind, i) => {
+      weatherSelect.options[i].textContent = skyLabel(kind);
+      skies[i].textContent = skyLabel(kind);
+    });
+    setWeather(controls.weather);
     setText('[data-eyebrow]', t.eyebrow);
     setText('[data-title-a]', t.titleA);
     setText('[data-title-b]', t.titleB);
@@ -231,7 +254,6 @@ function initialize() {
   }
 
   function updateReadouts(snapshot: ReturnType<CitySimulation['snapshot']>) {
-    lastSnapshot = snapshot;
     setText('[data-v]', String(snapshot.metrics.vehicleCount));
     setText('[data-avg]', format(snapshot.metrics.averageSpeed));
     setText('[data-stopped]', String(snapshot.metrics.stoppedVehicles));
@@ -239,35 +261,49 @@ function initialize() {
     setText('[data-bus-count]', String(snapshot.metrics.buses));
     setText('[data-fps]', String(Math.round(fps)));
     setText('[data-phase]', snapshot.phase === 'east-west' ? copy[lang].phaseEw : copy[lang].phaseNs);
-    setText('[data-weather-label]', weatherLabel(controls.weather));
-    const hours = Math.floor(controls.timeOfDay);
-    const minutes = Math.floor((controls.timeOfDay - hours) * 60);
-    setText('[data-clock]', `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`);
+    setText('[data-clock]', clockLabel(controls.timeOfDay));
     app.querySelector<HTMLElement>('[data-progress]')!.style.width = `${((snapshot.time % 12) / 12) * 100}%`;
     setText('[data-run-state]', paused ? copy[lang].pausedState : copy[lang].running);
   }
 
-  bindRange('time', (value) => { controls.timeOfDay = value; });
-  bindRange('density', (value) => { controls.trafficDensity = value; simulation.setTrafficDensity(value); });
-  bindRange('speed', (value) => { controls.simSpeed = value; });
-  bindRange('intensity', (value) => { controls.weatherIntensity = value; });
+  bindRange('time', controls.timeOfDay, (value) => { controls.timeOfDay = value; });
+  bindRange('density', controls.trafficDensity, (value) => { controls.trafficDensity = value; simulation.setTrafficDensity(value); });
+  bindRange('speed', controls.simSpeed, (value) => { controls.simSpeed = value; });
+  bindRange('intensity', controls.weatherIntensity, (value) => {
+    controls.weatherIntensity = value;
+    setWeather(controls.weather);
+  });
 
-  app.querySelector<HTMLSelectElement>('[data-weather-select]')!.addEventListener('change', (event) => {
-    controls.weather = (event.target as HTMLSelectElement).value as WeatherKind;
-  });
-  app.querySelector<HTMLInputElement>('[data-pedestrians]')!.addEventListener('change', (event) => {
-    controls.pedestrians = (event.target as HTMLInputElement).checked;
-  });
-  app.querySelector<HTMLInputElement>('[data-buses]')!.addEventListener('change', (event) => {
-    controls.buses = (event.target as HTMLInputElement).checked;
-  });
-  app.querySelector<HTMLButtonElement>('[data-copy-seed]')!.addEventListener('click', async () => {
-    await navigator.clipboard.writeText(String(seed));
-    setText('[data-copy-seed]', lang === 'zh' ? '已复制' : 'Copied');
-    window.setTimeout(() => setText('[data-copy-seed]', copy[lang].copySeed), 900);
-  });
+  weatherSelect.addEventListener('change', () => setWeather(weatherSelect.value as WeatherKind));
+  for (const key of ['pedestrians', 'buses'] as const) {
+    const toggle = app.querySelector<HTMLInputElement>(`[data-${key}]`)!;
+    toggle.checked = controls[key];
+    toggle.addEventListener('change', () => {
+      controls[key] = toggle.checked;
+      simulation.setGroups(controls);
+    });
+  }
+
+  const fallback = app.querySelector<HTMLInputElement>('[data-copy-fallback]')!;
+  async function copyText(value: string, selector: string, label: 'share' | 'copySeed') {
+    fallback.hidden = true;
+    try {
+      await navigator.clipboard.writeText(value);
+      setText(selector, lang === 'zh' ? '已复制' : 'Copied');
+      window.setTimeout(() => setText(selector, copy[lang][label]), 1300);
+    } catch {
+      fallback.setAttribute('aria-label', copy[lang][label]);
+      fallback.value = value;
+      fallback.hidden = false;
+      fallback.select();
+    }
+  }
+  app.querySelector('[data-share]')!.addEventListener('click', () =>
+    copyText(scenarioLink(location.href, { seed, lang, controls }), '[data-share]', 'share'));
+  app.querySelector('[data-copy-seed]')!.addEventListener('click', () =>
+    copyText(String(seed), '[data-copy-seed]', 'copySeed'));
   app.querySelector<HTMLButtonElement>('[data-export]')!.addEventListener('click', () => {
-    const payload = { seed, controls, snapshot: lastSnapshot };
+    const payload = { seed, controls, snapshot: simulation.snapshot(controls) };
     const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
     const anchor = document.createElement('a');
     anchor.href = url;
@@ -296,7 +332,8 @@ function initialize() {
 
   window.addEventListener('keydown', (event) => {
     const target = event.target as HTMLElement | null;
-    if (target?.matches('input, select, textarea')) return;
+    if (event.ctrlKey || event.altKey || event.metaKey || target?.matches('input, select, textarea, [contenteditable]')) return;
+    if (event.code === 'Space' && target?.closest('button, a')) return;
     if (event.code === 'Space') {
       event.preventDefault();
       paused = !paused;
@@ -304,9 +341,7 @@ function initialize() {
     } else if (event.key.toLowerCase() === 'r') {
       app.querySelector<HTMLButtonElement>('[data-random]')!.click();
     } else if (/^[1-5]$/.test(event.key)) {
-      const weather = weatherOptions[Number(event.key) - 1];
-      controls.weather = weather;
-      app.querySelector<HTMLSelectElement>('[data-weather-select]')!.value = weather;
+      setWeather(weatherOptions[Number(event.key) - 1]);
     }
   });
 
@@ -329,10 +364,7 @@ function initialize() {
   requestAnimationFrame(frame);
 
   (window as typeof window & { __MICRO_CITY_DEMO__?: unknown }).__MICRO_CITY_DEMO__ = {
-    setWeather: (weather: WeatherKind) => {
-      controls.weather = weather;
-      app.querySelector<HTMLSelectElement>('[data-weather-select]')!.value = weather;
-    },
+    setWeather,
     setTime: (time: number) => {
       controls.timeOfDay = time;
       const input = app.querySelector<HTMLInputElement>('#time')!;

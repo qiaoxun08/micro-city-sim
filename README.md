@@ -1,10 +1,12 @@
 # Micro City Sim
 
-A traffic simulation built with TypeScript and Canvas. Press `1` for clear skies or `5` for a storm. The street layout stays the same.
+How does a storm change traffic on the same street? Switch between five skies in a TypeScript and Canvas simulation, then share the starting conditions with a link.
 
-[Live demo](https://qiaoxun08.github.io/micro-city-sim/) · [简体中文](README_CN.md) · [Quick start](#quick-start) · [![CI](https://github.com/qiaoxun08/micro-city-sim/actions/workflows/ci.yml/badge.svg)](https://github.com/qiaoxun08/micro-city-sim/actions/workflows/ci.yml) [![MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[Live demo](https://qiaoxun08.github.io/micro-city-sim/?lang=en) · [简体中文](README_CN.md) · [Quick start](#quick-start) · [![CI](https://github.com/qiaoxun08/micro-city-sim/actions/workflows/ci.yml/badge.svg)](https://github.com/qiaoxun08/micro-city-sim/actions/workflows/ci.yml) [![MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-![Traffic and weather changing on the city grid](assets/demo.gif)
+[![Traffic and weather changing on the city grid](assets/demo.gif)](https://qiaoxun08.github.io/micro-city-sim/?seed=42&density=46&intensity=1&lang=en&weather=storm&time=18)
+
+**Start with seed 42** · [Clear morning](https://qiaoxun08.github.io/micro-city-sim/?seed=42&density=46&intensity=1&lang=en&weather=clear&time=8) · [Storm at dusk](https://qiaoxun08.github.io/micro-city-sim/?seed=42&density=46&intensity=1&lang=en&weather=storm&time=18) · [Snow at night](https://qiaoxun08.github.io/micro-city-sim/?seed=42&density=46&intensity=1&lang=en&weather=snow&time=21)
 
 ## Quick start
 
@@ -23,7 +25,7 @@ npm run dev
 2. Press **5** for a storm. The [weather model](src/core/weather.ts) lowers the speed cap to **55%** of the clear-weather value. Gaps and lights still affect each vehicle.
 3. Press **Space** to pause. Export a JSON snapshot with the seed, controls and current state. **R** generates a new city.
 
-The same seed and starting settings reproduce the initial scene. To compare runs exactly, replay the same time steps and control changes. All data is synthetic.
+On mobile, tap a weather button under the map. **Copy scene link** saves the seed and all controls. The [link](src/scenario.ts) starts at time zero. Use the JSON snapshot for current vehicle positions. To compare runs exactly, replay the same time steps and control changes. All data is synthetic.
 
 [Simulation loop](src/core/simulation.ts) · [Signal timing](src/core/signals.ts) · [Canvas renderer](src/render/canvas.ts) · [Tests](tests/core.test.ts)
 
