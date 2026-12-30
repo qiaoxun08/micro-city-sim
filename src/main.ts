@@ -384,14 +384,24 @@ function initialize() {
     copyText(scenarioLink(location.href, { seed, lang, controls }), '[data-share]', 'share'));
   app.querySelector('[data-copy-seed]')!.addEventListener('click', () =>
     copyText(String(seed), '[data-copy-seed]', 'copySeed'));
+  const pendingBlobUrls = new Set<string>();
+  const releaseBlobUrl = (url: string) => {
+    pendingBlobUrls.delete(url);
+    URL.revokeObjectURL(url);
+  };
+  window.addEventListener('pagehide', () => {
+    for (const url of pendingBlobUrls) releaseBlobUrl(url);
+  });
   app.querySelector<HTMLButtonElement>('[data-export]')!.addEventListener('click', () => {
     const payload = { seed, controls, snapshot: simulation.snapshot(controls) };
     const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
+    pendingBlobUrls.add(url);
     const anchor = document.createElement('a');
     anchor.href = url;
     anchor.download = `micro-city-${seed}.json`;
     anchor.click();
-    URL.revokeObjectURL(url);
+    // Give the browser time to start the download before releasing the blob.
+    window.setTimeout(() => releaseBlobUrl(url), 10_000);
   });
   app.querySelector<HTMLButtonElement>('[data-language]')!.addEventListener('click', () => {
     lang = lang === 'zh' ? 'en' : 'zh';

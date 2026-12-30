@@ -32,9 +32,16 @@ export function readScenario(search: string, locale = 'zh'): Scenario {
   };
 }
 
-export function scenarioLink(location: string, { seed, lang, controls }: Scenario) {
+export interface LocationLike {
+  href: string;
+}
+
+export function scenarioLink(location: string | URL | LocationLike, { seed, lang, controls }: Scenario) {
   // A standalone file preview should never share the owner's local path.
-  const url = new URL(location.startsWith('file:') ? 'https://qiaoxun08.github.io/micro-city-sim/' : location);
+  const rawLocation = typeof location === 'string' ? location : location.href;
+  const url = /^file:/i.test(rawLocation)
+    ? new URL('https://qiaoxun08.github.io/micro-city-sim/')
+    : new URL(rawLocation, 'https://qiaoxun08.github.io/micro-city-sim/');
   url.hash = '';
   url.search = new URLSearchParams({
     seed: String(seed), lang, weather: controls.weather, intensity: String(controls.weatherIntensity),

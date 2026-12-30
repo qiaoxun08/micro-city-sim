@@ -37,6 +37,7 @@ export interface PedestrianAgent {
   vy: number;
   waiting: boolean;
   crossing: boolean;
+  crossingDistance: number;
   color: string;
 }
 

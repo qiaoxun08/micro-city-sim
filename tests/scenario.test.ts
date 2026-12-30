@@ -7,6 +7,10 @@ it('shares only the setup, retaining a deployed subpath and all controls', () =>
   const link = new URL(scenarioLink('https://example.org/city/?ref=test#top', setup));
   expect(link.pathname).toBe('/city/');
   expect(scenarioLink('file:///private/draft/city.html', setup)).toMatch(/^https:\/\/qiaoxun08\.github\.io\/micro-city-sim\/\?/);
+  expect(scenarioLink('FILE:///private/draft/city.html', setup)).toMatch(/^https:\/\/qiaoxun08\.github\.io\/micro-city-sim\/\?/);
+  expect(() => scenarioLink('../city/?old=1', setup)).not.toThrow();
+  expect(scenarioLink('city/?old=1', setup)).toMatch(/^https:\/\/qiaoxun08\.github\.io\/micro-city-sim\/city\/\?/);
+  expect(scenarioLink({ href: 'city/?old=1' }, setup)).toMatch(/^https:\/\/qiaoxun08\.github\.io\/micro-city-sim\/city\/\?/);
   expect(link.hash).toBe('');
   expect(link.searchParams.has('ref')).toBe(false);
   expect(readScenario(link.search)).toEqual(setup);
